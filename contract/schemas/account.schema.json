@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/account.schema.json",
+  "title": "AccountDetail",
+  "description": "Detailed account view for the Account Drawer and /accounts/:accountId page, respecting privacy redaction across banks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "account_token",
+    "bank",
+    "role",
+    "risk",
+    "local_risk",
+    "in_paise",
+    "out_paise",
+    "median_dwell_sec",
+    "first_seen",
+    "federation_flags",
+    "privacy_redacted",
+    "ring_ids",
+    "reasons",
+    "feature_attributions",
+    "transactions",
+    "neighbors"
+  ],
+  "properties": {
+    "account_token": {
+      "type": "string",
+      "pattern": "^acc_[a-zA-Z0-9_]+$"
+    },
+    "bank": {
+      "$ref": "./ring.schema.json#/$defs/BankId"
+    },
+    "role": {
+      "$ref": "./ring.schema.json#/$defs/MemberRole"
+    },
+    "risk": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "local_risk": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "in_paise": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "out_paise": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "median_dwell_sec": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "first_seen": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "federation_flags": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "privacy_redacted": {
+      "type": "boolean",
+      "description": "True when queried from a different bank's analyst lens; omits raw local transactions and SHAP internals."
+    },
+    "ring_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^R-[0-9]{4,}$"
+      }
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "$ref": "./ring.schema.json#/$defs/RingReason"
+      }
+    },
+    "feature_attributions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FeatureAttribution"
+      }
+    },
+    "transactions": {
+      "type": "array",
+      "items": {
+        "$ref": "./ring.schema.json#/$defs/RingTransaction"
+      }
+    },
+    "neighbors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AccountNeighbor"
+      }
+    }
+  },
+  "$defs": {
+    "FeatureAttribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["feature_name", "value", "shap_value"],
+      "properties": {
+        "feature_name": { "type": "string" },
+        "value": { "type": "number" },
+        "shap_value": { "type": "number" }
+      }
+    },
+    "AccountNeighbor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "account_token",
+        "bank",
+        "risk",
+        "direction",
+        "total_paise",
+        "txn_count",
+        "is_cross_bank"
+      ],
+      "properties": {
+        "account_token": { "type": "string", "pattern": "^acc_[a-zA-Z0-9_]+$" },
+        "bank": { "$ref": "./ring.schema.json#/$defs/BankId" },
+        "risk": { "type": "number", "minimum": 0, "maximum": 1 },
+        "direction": {
+          "type": "string",
+          "enum": ["inbound", "outbound", "bidirectional"]
+        },
+        "total_paise": { "type": "integer", "minimum": 0 },
+        "txn_count": { "type": "integer", "minimum": 1 },
+        "is_cross_bank": { "type": "boolean" }
+      }
+    }
+  }
+}

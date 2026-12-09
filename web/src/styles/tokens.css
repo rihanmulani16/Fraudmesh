@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --paper: #EDF0F4;
+  --surface: #FAFBFC;
+  --ink: #16202E;
+  --ink-soft: #5A6677;
+  --rule: #CDD4DE;
+  --alert: #C4234F;
+  --caution: #C77B12;
+  --safe: #2F7D6B;
+
+  --bank-A: #2F6FB0;
+  --bank-B: #7A5BB5;
+  --bank-C: #1F8A8A;
+  --bank-D: #B5833A;
+  --bank-E: #6B7F3A;
+  --bank-F: #8A4F6B;
+
+  --font-ui: "Schibsted Grotesk", system-ui, -apple-system, sans-serif;
+  --font-narrative: "Newsreader", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius-data: 2px;
+  --radius-control: 6px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.narrative-copy {
+  font-family: var(--font-narrative);
+  max-width: 75ch;
+  line-height: 1.55;
+}
+
+.data-surface {
+  background-color: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-data);
+}
+
+.control-btn {
+  border-radius: var(--radius-control);
+}
+
+:focus-visible {
+  outline: 2px solid #2F6FB0;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

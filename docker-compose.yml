@@ -1,0 +1,36 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.api
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: sqlite:///./data/fraudmesh.db
+      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      DEMO_READ_ONLY: "false"
+      EVALUATOR_SECRET: dev-evaluator-key
+      DATA_DIR: ./data/processed
+      LLM_PROVIDER: template
+    volumes:
+      - fraudmesh_data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.web
+      args:
+        VITE_API_BASE_URL: ""
+    ports:
+      - "5173:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  fraudmesh_data:

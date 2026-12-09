@@ -1,0 +1,245 @@
+{
+  "ring_id": "R-0412",
+  "status": "new",
+  "window": {
+    "start": "2026-03-02T10:02:00Z",
+    "end": "2026-03-02T10:39:00Z"
+  },
+  "ring_risk": 87,
+  "risk_components": {
+    "top3_account_risk": 0.93,
+    "pass_through_ratio": 0.94,
+    "total_value_paise": 42000000,
+    "banks_spanned": 3,
+    "structural_score": 0.71,
+    "federation_signals": 1,
+    "weights_version": "v1-handset"
+  },
+  "summary": "4 accounts across 3 banks passed ₹4.2L onward within 37 minutes.",
+  "narrative": {
+    "text": "Account acc_8f2c1101 at Bank A passed 94% of received funds onward within 6 minutes across Bank C and Bank D. A shared device fingerprint links Bank A and Bank C accounts.",
+    "sentences": [
+      {
+        "sentence": "Account acc_8f2c1101 at Bank A passed 94% of received funds onward within 6 minutes across Bank C and Bank D.",
+        "cites": ["rs_1", "rs_2"]
+      },
+      {
+        "sentence": "A shared device fingerprint links Bank A and Bank C accounts.",
+        "cites": ["rs_3"]
+      }
+    ],
+    "source": "template",
+    "model_id": null,
+    "validated_at": "2026-03-02T10:40:00Z"
+  },
+  "banks": ["A", "C", "D"],
+  "is_cross_bank": true,
+  "members": [
+    {
+      "account_token": "acc_8f2c1101",
+      "bank": "A",
+      "role": "entry",
+      "risk": 0.93,
+      "local_risk": 0.41,
+      "in_paise": 42000000,
+      "out_paise": 41200000,
+      "median_dwell_sec": 210,
+      "first_seen": "2026-03-02T10:02:00Z",
+      "federation_flags": ["SHARED_DEVICE_CROSS_BANK:Bank C"]
+    },
+    {
+      "account_token": "acc_41aa2202",
+      "bank": "C",
+      "role": "relay",
+      "risk": 0.89,
+      "local_risk": 0.52,
+      "in_paise": 21200000,
+      "out_paise": 20500000,
+      "median_dwell_sec": 180,
+      "first_seen": "2026-03-02T10:08:00Z",
+      "federation_flags": ["SHARED_DEVICE_CROSS_BANK:Bank A"]
+    },
+    {
+      "account_token": "acc_73bb3303",
+      "bank": "C",
+      "role": "relay",
+      "risk": 0.85,
+      "local_risk": 0.49,
+      "in_paise": 20000000,
+      "out_paise": 19500000,
+      "median_dwell_sec": 240,
+      "first_seen": "2026-03-02T10:11:00Z",
+      "federation_flags": []
+    },
+    {
+      "account_token": "acc_99cc4404",
+      "bank": "D",
+      "role": "cash_out",
+      "risk": 0.95,
+      "local_risk": 0.63,
+      "in_paise": 40000000,
+      "out_paise": 39500000,
+      "median_dwell_sec": 300,
+      "first_seen": "2026-03-02T10:21:00Z",
+      "federation_flags": []
+    }
+  ],
+  "edges": [
+    {
+      "edge_id": "e_17",
+      "from": "acc_8f2c1101",
+      "to": "acc_41aa2202",
+      "total_paise": 21200000,
+      "txn_count": 2,
+      "suspicious": true,
+      "is_cross_bank": true,
+      "reason_ids": ["rs_1", "rs_2"]
+    },
+    {
+      "edge_id": "e_18",
+      "from": "acc_8f2c1101",
+      "to": "acc_73bb3303",
+      "total_paise": 20000000,
+      "txn_count": 1,
+      "suspicious": true,
+      "is_cross_bank": true,
+      "reason_ids": ["rs_1", "rs_2"]
+    },
+    {
+      "edge_id": "e_19",
+      "from": "acc_41aa2202",
+      "to": "acc_99cc4404",
+      "total_paise": 20500000,
+      "txn_count": 1,
+      "suspicious": true,
+      "is_cross_bank": true,
+      "reason_ids": ["rs_1"]
+    },
+    {
+      "edge_id": "e_20",
+      "from": "acc_73bb3303",
+      "to": "acc_99cc4404",
+      "total_paise": 19500000,
+      "txn_count": 1,
+      "suspicious": true,
+      "is_cross_bank": true,
+      "reason_ids": ["rs_1"]
+    }
+  ],
+  "transactions": [
+    {
+      "txn_id": "t_901",
+      "edge_id": "e_17",
+      "ts": "2026-03-02T10:08:00Z",
+      "from": "acc_8f2c1101",
+      "to": "acc_41aa2202",
+      "amount_paise": 11200000,
+      "type": "P2P",
+      "flagged": true,
+      "flag_reasons": ["RAPID_PASS_THROUGH", "AMOUNT_SPLITTING"]
+    },
+    {
+      "txn_id": "t_902",
+      "edge_id": "e_17",
+      "ts": "2026-03-02T10:10:00Z",
+      "from": "acc_8f2c1101",
+      "to": "acc_41aa2202",
+      "amount_paise": 10000000,
+      "type": "P2P",
+      "flagged": true,
+      "flag_reasons": ["RAPID_PASS_THROUGH", "ROUND_AMOUNT"]
+    },
+    {
+      "txn_id": "t_903",
+      "edge_id": "e_18",
+      "ts": "2026-03-02T10:11:00Z",
+      "from": "acc_8f2c1101",
+      "to": "acc_73bb3303",
+      "amount_paise": 20000000,
+      "type": "P2P",
+      "flagged": true,
+      "flag_reasons": ["RAPID_PASS_THROUGH", "AMOUNT_SPLITTING"]
+    },
+    {
+      "txn_id": "t_904",
+      "edge_id": "e_19",
+      "ts": "2026-03-02T10:21:00Z",
+      "from": "acc_41aa2202",
+      "to": "acc_99cc4404",
+      "amount_paise": 20500000,
+      "type": "TRANSFER",
+      "flagged": true,
+      "flag_reasons": ["RAPID_PASS_THROUGH"]
+    },
+    {
+      "txn_id": "t_905",
+      "edge_id": "e_20",
+      "ts": "2026-03-02T10:39:00Z",
+      "from": "acc_73bb3303",
+      "to": "acc_99cc4404",
+      "amount_paise": 19500000,
+      "type": "CASH_OUT",
+      "flagged": true,
+      "flag_reasons": ["CASH_OUT_TERMINAL"]
+    }
+  ],
+  "reasons": [
+    {
+      "reason_id": "rs_1",
+      "type": "RAPID_PASS_THROUGH",
+      "weight": 0.42,
+      "text": "94% of inflow left within 6 minutes across 3 accounts.",
+      "evidence": {
+        "ratio": 0.94,
+        "median_dwell_sec": 360,
+        "accounts": 3
+      },
+      "node_ids": ["acc_8f2c1101", "acc_41aa2202", "acc_73bb3303"],
+      "edge_ids": ["e_17", "e_18", "e_19", "e_20"],
+      "txn_ids": ["t_901", "t_902", "t_903", "t_904"],
+      "attribution_source": "hybrid"
+    },
+    {
+      "reason_id": "rs_2",
+      "type": "AMOUNT_SPLITTING",
+      "weight": 0.31,
+      "text": "Entry account split ₹4.12L across two Bank C relays within 3 minutes.",
+      "evidence": {
+        "split_count": 2,
+        "total_paise": 41200000
+      },
+      "node_ids": ["acc_8f2c1101", "acc_41aa2202", "acc_73bb3303"],
+      "edge_ids": ["e_17", "e_18"],
+      "txn_ids": ["t_901", "t_902", "t_903"],
+      "attribution_source": "gnn_explainer"
+    },
+    {
+      "reason_id": "rs_3",
+      "type": "SHARED_DEVICE_CROSS_BANK",
+      "weight": 0.27,
+      "text": "Salted device fingerprint hash matched flagged account at Bank C.",
+      "evidence": {
+        "matched_banks": 2
+      },
+      "node_ids": ["acc_8f2c1101", "acc_41aa2202"],
+      "edge_ids": ["e_17"],
+      "txn_ids": [],
+      "attribution_source": "rule_engine"
+    }
+  ],
+  "model_recommendation": {
+    "action": "escalate",
+    "confidence": 0.88
+  },
+  "similar_cases": [
+    {
+      "case_id": "C-0078",
+      "similarity": 0.86,
+      "outcome": "confirmed_mule",
+      "matched": ["fan-out shape", "short dwell", "3 banks"],
+      "analyst_note": "Confirmed layering ring splitting ₹4.0L across 3 banks before ATM cash-out."
+    }
+  ],
+  "latest_decision": null,
+  "ground_truth": null
+}

@@ -1,0 +1,65 @@
+{
+  "ring_id": "R-0412",
+  "perspective_bank": "A",
+  "is_federated_view": false,
+  "privacy_notice": "Bank A local perspective: external accounts shown as pseudonymous tokens with aggregate edges only.",
+  "fragmented_components_count": 2,
+  "banner_message": "From Bank A alone this looks like 2 isolated outbound transfers with no downstream cash-out trail.",
+  "visible_members": [
+    {
+      "account_token": "acc_8f2c1101",
+      "bank": "A",
+      "role": "entry",
+      "risk": 0.41,
+      "local_risk": 0.41,
+      "in_paise": 42000000,
+      "out_paise": 41200000,
+      "median_dwell_sec": 210,
+      "first_seen": "2026-03-02T10:02:00Z",
+      "federation_flags": []
+    }
+  ],
+  "external_stubs": [
+    {
+      "account_token": "acc_41aa2202",
+      "bank": "C",
+      "risk": 0.89,
+      "role_guess": "relay",
+      "aggregate_in_paise": 21200000,
+      "aggregate_out_paise": 0,
+      "privacy_redacted": true
+    },
+    {
+      "account_token": "acc_73bb3303",
+      "bank": "C",
+      "risk": 0.85,
+      "role_guess": "relay",
+      "aggregate_in_paise": 20000000,
+      "aggregate_out_paise": 0,
+      "privacy_redacted": true
+    }
+  ],
+  "visible_edges": [
+    {
+      "edge_id": "e_17",
+      "from": "acc_8f2c1101",
+      "to": "acc_41aa2202",
+      "total_paise": 21200000,
+      "txn_count": 2,
+      "suspicious": true,
+      "is_cross_bank": true,
+      "reason_ids": ["rs_1"]
+    },
+    {
+      "edge_id": "e_18",
+      "from": "acc_8f2c1101",
+      "to": "acc_73bb3303",
+      "total_paise": 20000000,
+      "txn_count": 1,
+      "suspicious": true,
+      "is_cross_bank": true,
+      "reason_ids": ["rs_1"]
+    }
+  ],
+  "hidden_cross_bank_edges_count": 2
+}

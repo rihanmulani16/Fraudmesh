@@ -1,0 +1,187 @@
+{
+  "generated_at": "2026-03-02T11:00:00Z",
+  "dataset_provenance": {
+    "primary_dataset": "IBM Transactions for AML (HI-Small)",
+    "secondary_datasets": ["PaySim (Dirichlet alpha=0.5)", "IEEE-CIS Device Profiles"],
+    "total_accounts": 120000,
+    "total_transactions": 1500000,
+    "num_banks": 4,
+    "dirichlet_alpha": 0.5,
+    "bank_mapping": {
+      "A": "SBI",
+      "B": "HDFC",
+      "C": "ICICI",
+      "D": "PNB"
+    },
+    "bank_fraud_rates": {
+      "A": 0.018,
+      "B": 0.041,
+      "C": 0.0029,
+      "D": 0.012
+    }
+  },
+  "three_arm_ring_recall": [
+    {
+      "arm": "A_isolated",
+      "label": "Arm A: Single-Bank Isolated",
+      "banks_spanned_1": 0.58,
+      "banks_spanned_2": 0.14,
+      "banks_spanned_3plus": 0.06,
+      "overall_ring_recall": 0.26,
+      "std_dev": 0.03
+    },
+    {
+      "arm": "B_fedavg",
+      "label": "Arm B: Naive FedAvg",
+      "banks_spanned_1": 0.64,
+      "banks_spanned_2": 0.51,
+      "banks_spanned_3plus": 0.43,
+      "overall_ring_recall": 0.53,
+      "std_dev": 0.04
+    },
+    {
+      "arm": "C_fraudmesh_robust_dp",
+      "label": "Arm C: FraudMesh (DP + Trimmed Mean)",
+      "banks_spanned_1": 0.66,
+      "banks_spanned_2": 0.68,
+      "banks_spanned_3plus": 0.71,
+      "overall_ring_recall": 0.68,
+      "std_dev": 0.02
+    }
+  ],
+  "per_bank_account_metrics": [
+    {
+      "bank": "A",
+      "bank_name": "SBI",
+      "fraud_rate": 0.018,
+      "isolated_recall": 0.34,
+      "isolated_f1": 0.29,
+      "fedavg_recall": 0.44,
+      "fedavg_f1": 0.38,
+      "fraudmesh_recall": 0.52,
+      "fraudmesh_f1": 0.46,
+      "fraudmesh_pr_auc": 0.51,
+      "fraudmesh_roc_auc": 0.89
+    },
+    {
+      "bank": "B",
+      "bank_name": "HDFC",
+      "fraud_rate": 0.041,
+      "isolated_recall": 0.45,
+      "isolated_f1": 0.41,
+      "fedavg_recall": 0.51,
+      "fedavg_f1": 0.46,
+      "fraudmesh_recall": 0.57,
+      "fraudmesh_f1": 0.52,
+      "fraudmesh_pr_auc": 0.58,
+      "fraudmesh_roc_auc": 0.91
+    },
+    {
+      "bank": "C",
+      "bank_name": "ICICI",
+      "fraud_rate": 0.0029,
+      "isolated_recall": 0.0,
+      "isolated_f1": 0.0,
+      "fedavg_recall": 0.1656,
+      "fedavg_f1": 0.1244,
+      "fraudmesh_recall": 0.31,
+      "fraudmesh_f1": 0.24,
+      "fraudmesh_pr_auc": 0.29,
+      "fraudmesh_roc_auc": 0.82
+    },
+    {
+      "bank": "D",
+      "bank_name": "PNB",
+      "fraud_rate": 0.012,
+      "isolated_recall": 0.318,
+      "isolated_f1": 0.27,
+      "fedavg_recall": 0.3452,
+      "fedavg_f1": 0.31,
+      "fraudmesh_recall": 0.43,
+      "fraudmesh_f1": 0.39,
+      "fraudmesh_pr_auc": 0.45,
+      "fraudmesh_roc_auc": 0.86
+    }
+  ],
+  "poisoning_robustness": [
+    {
+      "poisoned_fraction": 0.0,
+      "attack_mode": "signflip",
+      "fedavg_pr_auc": 0.54,
+      "fedavg_ring_recall": 0.61,
+      "krum_pr_auc": 0.52,
+      "krum_ring_recall": 0.59,
+      "trimmed_mean_pr_auc": 0.54,
+      "trimmed_mean_ring_recall": 0.62
+    },
+    {
+      "poisoned_fraction": 0.25,
+      "attack_mode": "signflip",
+      "fedavg_pr_auc": 0.14,
+      "fedavg_ring_recall": 0.11,
+      "krum_pr_auc": 0.49,
+      "krum_ring_recall": 0.57,
+      "trimmed_mean_pr_auc": 0.51,
+      "trimmed_mean_ring_recall": 0.60
+    },
+    {
+      "poisoned_fraction": 0.25,
+      "attack_mode": "scaled_replacement",
+      "fedavg_pr_auc": 0.09,
+      "fedavg_ring_recall": 0.07,
+      "krum_pr_auc": 0.48,
+      "krum_ring_recall": 0.56,
+      "trimmed_mean_pr_auc": 0.49,
+      "trimmed_mean_ring_recall": 0.58
+    }
+  ],
+  "privacy_tradeoff": [
+    {
+      "epsilon": 1.0,
+      "label": "Strict (eps=1)",
+      "pr_auc": 0.39,
+      "ring_recall": 0.52,
+      "account_f1": 0.35
+    },
+    {
+      "epsilon": 4.0,
+      "label": "Balanced (eps=4)",
+      "pr_auc": 0.49,
+      "ring_recall": 0.65,
+      "account_f1": 0.44
+    },
+    {
+      "epsilon": 8.0,
+      "label": "Moderate (eps=8)",
+      "pr_auc": 0.53,
+      "ring_recall": 0.68,
+      "account_f1": 0.47
+    },
+    {
+      "epsilon": null,
+      "label": "Non-private (eps=inf)",
+      "pr_auc": 0.55,
+      "ring_recall": 0.70,
+      "account_f1": 0.49
+    }
+  ],
+  "ring_discovery_quality": {
+    "precision": 0.78,
+    "recall": 0.68,
+    "f1": 0.726,
+    "member_purity": 0.84,
+    "median_time_to_detect_sec": 310,
+    "louvain_ablation_f1": 0.61
+  },
+  "chart_conclusions": {
+    "ring_recall": "Cross-bank ring discovery lifts 3+-bank ring recall from 6% (isolated) to 71% (FraudMesh).",
+    "poisoning": "Under 1-of-4 malicious sign-flip poisoning, FedAvg collapses while Krum and Trimmed Mean retain >90% recall.",
+    "privacy": "At epsilon=4.0, two-tier DP preserves 93% of non-private ring recall while bounding parameter leakage.",
+    "discovery_quality": "Deterministic time-respecting ring discovery outperforms Louvain community clustering by +11.6 F1 points."
+  },
+  "computational_cost": {
+    "rounds_to_converge": 10,
+    "avg_round_sec": 16.4,
+    "peak_memory_mb": 1420
+  }
+}

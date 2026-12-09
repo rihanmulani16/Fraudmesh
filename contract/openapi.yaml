@@ -1,0 +1,597 @@
+openapi: 3.1.0
+info:
+  title: FraudMesh Console & Federation API
+  version: 1.0.0
+  summary: Privacy-Preserving Federated Graph Learning & Cross-Bank Mule Ring Detection API
+  description: |
+    Contract-first OpenAPI 3.1 specification for FraudMesh.
+    All monetary quantities are expressed in integer paise (1 INR = 100 paise).
+    All timestamps use ISO-8601 UTC format.
+    Server-Sent Events (/api/stream/rings) must return X-Accel-Buffering: no and Cache-Control: no-cache, no-transform.
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+
+servers:
+  - url: http://localhost:8000
+    description: Local FastAPI / Docker Compose development server
+  - url: https://fraudmesh-api.onrender.com
+    description: Cloud deployment (Render / Railway)
+
+tags:
+  - name: Health
+    description: Service readiness and active demo/read-only state
+  - name: Rings
+    description: Candidate mule ring queue, details, and privacy-faithful bank lens
+  - name: Accounts
+    description: Account risk profile and neighborhood inspection
+  - name: Decisions
+    description: Immutable append-only analyst decision audit log
+  - name: Cases
+    description: Searchable historical case repository powering FAISS RAG
+  - name: Trust
+    description: Experimental evaluation evidence (Arms A/B/C, poisoning, DP budget)
+  - name: Stream
+    description: Server-Sent Events live ring discovery feed
+  - name: Simulation
+    description: Evaluator-gated Digital Twin simulation and ground-truth controls
+
+components:
+  securitySchemes:
+    RoleHeader:
+      type: apiKey
+      in: header
+      name: X-FraudMesh-Role
+      description: "Active workspace role: analyst | lead | evaluator"
+    EvaluatorToken:
+      type: apiKey
+      in: header
+      name: X-Evaluator-Token
+      description: Required on evaluator endpoints when DEMO_READ_ONLY or EVALUATOR_SECRET is configured in cloud deployments.
+
+  parameters:
+    RoleParam:
+      name: X-FraudMesh-Role
+      in: header
+      required: false
+      schema:
+        type: string
+        enum: [analyst, lead, evaluator]
+        default: analyst
+    PerspectiveBankHeader:
+      name: X-FraudMesh-Bank
+      in: header
+      required: false
+      schema:
+        $ref: "./schemas/ring.schema.json#/$defs/BankId"
+
+  schemas:
+    Ring:
+      $ref: "./schemas/ring.schema.json"
+    RingSummary:
+      $ref: "./schemas/ring.schema.json#/$defs/RingSummary"
+    RingListResponse:
+      $ref: "./schemas/ring.schema.json#/$defs/RingListResponse"
+    SimilarCaseRef:
+      $ref: "./schemas/ring.schema.json#/$defs/SimilarCaseRef"
+    GroundTruth:
+      $ref: "./schemas/ring.schema.json#/$defs/GroundTruth"
+    BankId:
+      $ref: "./schemas/ring.schema.json#/$defs/BankId"
+    RingStatus:
+      $ref: "./schemas/ring.schema.json#/$defs/RingStatus"
+    Decision:
+      $ref: "./schemas/decision.schema.json"
+    DecisionCreateRequest:
+      $ref: "./schemas/decision.schema.json#/$defs/DecisionCreateRequest"
+    DecisionListResponse:
+      $ref: "./schemas/decision.schema.json#/$defs/DecisionListResponse"
+    AccountDetail:
+      $ref: "./schemas/account.schema.json"
+    RingLensView:
+      $ref: "./schemas/lens.schema.json"
+    ClosedCase:
+      $ref: "./schemas/case.schema.json"
+    CaseListResponse:
+      $ref: "./schemas/case.schema.json#/$defs/CaseListResponse"
+    TrustMetrics:
+      $ref: "./schemas/metrics.schema.json"
+
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status, version, db_backend, demo_read_only, loaded_rings, loaded_cases, llm_provider]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        version:
+          type: string
+        db_backend:
+          type: string
+          enum: [sqlite, postgresql]
+        demo_read_only:
+          type: boolean
+        loaded_rings:
+          type: integer
+          minimum: 0
+        loaded_cases:
+          type: integer
+          minimum: 0
+        llm_provider:
+          type: string
+          enum: [gemini, anthropic, openai, template]
+
+    SimilarCasesResponse:
+      type: object
+      additionalProperties: false
+      required: [ring_id, items]
+      properties:
+        ring_id:
+          type: string
+          pattern: "^R-[0-9]{4,}$"
+        items:
+          type: array
+          items:
+            $ref: "./schemas/ring.schema.json#/$defs/SimilarCaseRef"
+
+    InjectRingRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        topology:
+          type: string
+          enum: [chain, fan_out, gather_scatter, cycle]
+          default: gather_scatter
+        banks_count:
+          type: integer
+          minimum: 2
+          maximum: 6
+          default: 3
+        total_value_paise:
+          type: integer
+          minimum: 100000
+          default: 42000000
+        dwell_sec:
+          type: integer
+          minimum: 30
+          maximum: 1800
+          default: 240
+
+    PoisonToggleResponse:
+      type: object
+      additionalProperties: false
+      required: [bank, mode, enabled, fedavg_ring_recall, robust_ring_recall, aggregation_selected, message]
+      properties:
+        bank:
+          $ref: "./schemas/ring.schema.json#/$defs/BankId"
+        mode:
+          type: string
+          enum: [signflip, label_flip, scaled_replacement]
+        enabled:
+          type: boolean
+        fedavg_ring_recall:
+          type: number
+          minimum: 0
+          maximum: 1
+        robust_ring_recall:
+          type: number
+          minimum: 0
+          maximum: 1
+        aggregation_selected:
+          type: string
+          enum: [krum, trimmed_mean]
+        message:
+          type: string
+
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [code, message, next_step]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        next_step:
+          type: string
+
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      summary: Service readiness and configuration flags
+      responses:
+        "200":
+          description: Service status payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /api/rings:
+    get:
+      tags: [Rings]
+      operationId: listRings
+      summary: List candidate mule rings sorted by urgency/risk/value/recency
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/RingStatus"
+        - name: bank
+          in: query
+          schema:
+            $ref: "#/components/schemas/BankId"
+        - name: min_risk
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100
+        - name: min_value_paise
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+        - name: cross_bank_only
+          in: query
+          schema:
+            type: boolean
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [risk_desc, value_desc, newest, cross_bank_first]
+            default: risk_desc
+      responses:
+        "200":
+          description: List of ring summaries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RingListResponse"
+
+  /api/rings/{ring_id}:
+    get:
+      tags: [Rings]
+      operationId: getRing
+      summary: Retrieve complete ring object including members, edges, transactions, reasons, narrative, and similar cases
+      parameters:
+        - name: ring_id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^R-[0-9]{4,}$"
+        - $ref: "#/components/parameters/RoleParam"
+      responses:
+        "200":
+          description: Full ring object (ground_truth is null unless X-FraudMesh-Role=evaluator)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ring"
+        "404":
+          description: Ring not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/rings/{ring_id}/lens:
+    get:
+      tags: [Rings]
+      operationId: getRingLens
+      summary: Project a ring through a single bank's privacy-faithful lens or the full federation simulation view
+      parameters:
+        - name: ring_id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^R-[0-9]{4,}$"
+        - name: bank
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [A, B, C, D, E, F, federation]
+      responses:
+        "200":
+          description: Single-bank fragmented view or full federation view
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RingLensView"
+        "404":
+          description: Ring not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/accounts/{token}:
+    get:
+      tags: [Accounts]
+      operationId: getAccountDetail
+      summary: Retrieve account risk profile, SHAP attributions, transactions, and neighbors (redacted for external banks)
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^acc_[a-zA-Z0-9_]+$"
+        - name: perspective_bank
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [A, B, C, D, E, F, federation]
+            default: federation
+      responses:
+        "200":
+          description: Account detail object
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountDetail"
+        "404":
+          description: Account token not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/rings/{ring_id}/similar:
+    get:
+      tags: [Rings]
+      operationId: getSimilarCases
+      summary: Retrieve top-k FAISS RAG similar historical cases for a ring
+      parameters:
+        - name: ring_id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^R-[0-9]{4,}$"
+      responses:
+        "200":
+          description: Top similar closed cases including false positives
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimilarCasesResponse"
+
+  /api/rings/{ring_id}/decision:
+    post:
+      tags: [Decisions]
+      operationId: createRingDecision
+      summary: Append an immutable analyst decision (freeze, escalate, or dismiss) with mandatory reason
+      parameters:
+        - name: ring_id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^R-[0-9]{4,}$"
+        - $ref: "#/components/parameters/RoleParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DecisionCreateRequest"
+      responses:
+        "201":
+          description: Persisted immutable decision
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Decision"
+        "403":
+          description: Blocked by DEMO_READ_ONLY mode
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Validation error (e.g. reason shorter than 10 characters)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/decisions:
+    get:
+      tags: [Decisions]
+      operationId: listDecisions
+      summary: Retrieve append-only audit log of analyst decisions
+      parameters:
+        - name: ring_id
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: "^R-[0-9]{4,}$"
+      responses:
+        "200":
+          description: Decision audit log list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DecisionListResponse"
+
+  /api/cases:
+    get:
+      tags: [Cases]
+      operationId: searchCases
+      summary: Search closed investigation cases (powers /cases and RAG store)
+      parameters:
+        - name: query
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: outcome
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [confirmed_mule, false_positive, escalated_pending]
+      responses:
+        "200":
+          description: Matching closed cases
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseListResponse"
+
+  /api/metrics:
+    get:
+      tags: [Trust]
+      operationId: getTrustMetrics
+      summary: Return evaluation experiment outputs for the Trust screen
+      responses:
+        "200":
+          description: Trust screen evaluation metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrustMetrics"
+
+  /api/stream/rings:
+    get:
+      tags: [Stream]
+      operationId: streamRings
+      summary: Server-Sent Events stream emitting newly discovered or replayed rings
+      parameters:
+        - name: speed
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: 0.5
+            maximum: 20
+            default: 1.0
+      responses:
+        "200":
+          description: SSE event stream (event=ring_discovered | heartbeat)
+          headers:
+            X-Accel-Buffering:
+              schema:
+                type: string
+                enum: ["no"]
+            Cache-Control:
+              schema:
+                type: string
+                enum: ["no-cache, no-transform"]
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+  /api/sim/inject-ring:
+    post:
+      tags: [Simulation]
+      operationId: injectSyntheticRing
+      summary: Evaluator-only demo endpoint to inject a synthetic multi-bank mule ring and stream it live
+      security:
+        - RoleHeader: []
+      parameters:
+        - $ref: "#/components/parameters/RoleParam"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InjectRingRequest"
+      responses:
+        "201":
+          description: Newly generated and scored ring pushed to SSE stream
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ring"
+        "403":
+          description: Requires evaluator role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/sim/poison:
+    post:
+      tags: [Simulation]
+      operationId: togglePoisonSimulation
+      summary: Evaluator-only endpoint toggling Byzantine malicious bank simulation (FedAvg vs Krum/Trimmed Mean)
+      security:
+        - RoleHeader: []
+      parameters:
+        - $ref: "#/components/parameters/RoleParam"
+        - name: bank
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/BankId"
+        - name: mode
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [signflip, label_flip, scaled_replacement]
+            default: signflip
+        - name: enabled
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: true
+      responses:
+        "200":
+          description: Poisoning simulation metrics snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PoisonToggleResponse"
+        "403":
+          description: Requires evaluator role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/sim/ground-truth/{ring_id}:
+    get:
+      tags: [Simulation]
+      operationId: getGroundTruth
+      summary: Evaluator-only endpoint returning true planted ring membership and topology
+      security:
+        - RoleHeader: []
+      parameters:
+        - $ref: "#/components/parameters/RoleParam"
+        - name: ring_id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^R-[0-9]{4,}$"
+      responses:
+        "200":
+          description: Ground truth labels for evaluation overlay
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroundTruth"
+        "403":
+          description: Requires evaluator role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Ring not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"

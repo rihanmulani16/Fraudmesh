@@ -1,0 +1,26 @@
+{
+  "case_id": "C-0078",
+  "outcome": "confirmed_mule",
+  "banks": ["A", "C", "D"],
+  "member_count": 4,
+  "total_value_paise": 40000000,
+  "median_dwell_sec": 240,
+  "shape_signature": "entry -> 2 parallel relays -> cash-out across 3 banks",
+  "matched_reasons": ["RAPID_PASS_THROUGH", "AMOUNT_SPLITTING", "SHARED_DEVICE_CROSS_BANK"],
+  "analyst_note": "Confirmed layering ring splitting ₹4.0L across 3 banks within 30 minutes before ATM cash-out.",
+  "closed_ts": "2026-02-18T14:22:00Z",
+  "ring_snapshot": {
+    "nodes": [
+      { "id": "acc_prev_1", "bank": "A", "role": "entry", "risk": 0.91 },
+      { "id": "acc_prev_2", "bank": "C", "role": "relay", "risk": 0.87 },
+      { "id": "acc_prev_3", "bank": "C", "role": "relay", "risk": 0.84 },
+      { "id": "acc_prev_4", "bank": "D", "role": "cash_out", "risk": 0.94 }
+    ],
+    "edges": [
+      { "from": "acc_prev_1", "to": "acc_prev_2", "total_paise": 20000000, "suspicious": true },
+      { "from": "acc_prev_1", "to": "acc_prev_3", "total_paise": 20000000, "suspicious": true },
+      { "from": "acc_prev_2", "to": "acc_prev_4", "total_paise": 19500000, "suspicious": true },
+      { "from": "acc_prev_3", "to": "acc_prev_4", "total_paise": 19500000, "suspicious": true }
+    ]
+  }
+}

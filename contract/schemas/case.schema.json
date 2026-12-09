@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/case.schema.json",
+  "title": "ClosedCase",
+  "description": "Historical closed-case record powering FAISS RAG retrieval and the /cases searchable repository.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_id",
+    "outcome",
+    "banks",
+    "member_count",
+    "total_value_paise",
+    "median_dwell_sec",
+    "shape_signature",
+    "matched_reasons",
+    "analyst_note",
+    "closed_ts",
+    "ring_snapshot"
+  ],
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "pattern": "^C-[0-9]{4,}$"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": ["confirmed_mule", "false_positive", "escalated_pending"]
+    },
+    "banks": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "./ring.schema.json#/$defs/BankId"
+      }
+    },
+    "member_count": {
+      "type": "integer",
+      "minimum": 3
+    },
+    "total_value_paise": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "median_dwell_sec": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "shape_signature": {
+      "type": "string",
+      "description": "Human-readable structural pattern (e.g., 'fan-out -> 2 relays -> cash-out across 3 banks')."
+    },
+    "matched_reasons": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "./ring.schema.json#/$defs/ReasonType"
+      }
+    },
+    "analyst_note": {
+      "type": "string",
+      "minLength": 10
+    },
+    "closed_ts": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ring_snapshot": {
+      "$ref": "#/$defs/CaseMiniGraph"
+    }
+  },
+  "$defs": {
+    "CaseMiniNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "bank", "role", "risk"],
+      "properties": {
+        "id": { "type": "string" },
+        "bank": { "$ref": "./ring.schema.json#/$defs/BankId" },
+        "role": { "$ref": "./ring.schema.json#/$defs/MemberRole" },
+        "risk": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "CaseMiniEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "total_paise", "suspicious"],
+      "properties": {
+        "from": { "type": "string" },
+        "to": { "type": "string" },
+        "total_paise": { "type": "integer", "minimum": 0 },
+        "suspicious": { "type": "boolean" }
+      }
+    },
+    "CaseMiniGraph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodes", "edges"],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/CaseMiniNode" }
+        },
+        "edges": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/CaseMiniEdge" }
+        }
+      }
+    },
+    "CaseListResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["items", "total"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#" }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

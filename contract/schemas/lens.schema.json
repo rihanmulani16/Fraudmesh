@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/lens.schema.json",
+  "title": "RingLensView",
+  "description": "Privacy-faithful single-bank or federation lens projection of a ring, proving how cross-bank rings fragment when viewed by one institution alone.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ring_id",
+    "perspective_bank",
+    "is_federated_view",
+    "privacy_notice",
+    "fragmented_components_count",
+    "banner_message",
+    "visible_members",
+    "external_stubs",
+    "visible_edges",
+    "hidden_cross_bank_edges_count"
+  ],
+  "properties": {
+    "ring_id": {
+      "type": "string",
+      "pattern": "^R-[0-9]{4,}$"
+    },
+    "perspective_bank": {
+      "type": "string",
+      "enum": ["A", "B", "C", "D", "E", "F", "federation"]
+    },
+    "is_federated_view": {
+      "type": "boolean"
+    },
+    "privacy_notice": {
+      "type": "string",
+      "description": "Explicit privacy framing banner (e.g., Simulation: full ring or Bank A siloed view)."
+    },
+    "fragmented_components_count": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of disconnected subgraphs visible from this perspective."
+    },
+    "banner_message": {
+      "type": "string",
+      "description": "Plain-language contrast banner (e.g., 'From Bank A alone this looks like 3 unrelated transfers.')."
+    },
+    "visible_members": {
+      "type": "array",
+      "items": {
+        "$ref": "./ring.schema.json#/$defs/RingMember"
+      }
+    },
+    "external_stubs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ExternalCounterpartyStub"
+      }
+    },
+    "visible_edges": {
+      "type": "array",
+      "items": {
+        "$ref": "./ring.schema.json#/$defs/RingEdge"
+      }
+    },
+    "hidden_cross_bank_edges_count": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "$defs": {
+    "ExternalCounterpartyStub": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "account_token",
+        "bank",
+        "risk",
+        "role_guess",
+        "aggregate_in_paise",
+        "aggregate_out_paise",
+        "privacy_redacted"
+      ],
+      "properties": {
+        "account_token": { "type": "string", "pattern": "^acc_[a-zA-Z0-9_]+$" },
+        "bank": { "$ref": "./ring.schema.json#/$defs/BankId" },
+        "risk": { "type": "number", "minimum": 0, "maximum": 1 },
+        "role_guess": { "$ref": "./ring.schema.json#/$defs/MemberRole" },
+        "aggregate_in_paise": { "type": "integer", "minimum": 0 },
+        "aggregate_out_paise": { "type": "integer", "minimum": 0 },
+        "privacy_redacted": { "type": "boolean", "const": true }
+      }
+    }
+  }
+}

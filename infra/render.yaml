@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: fraudmesh-api
+    runtime: python
+    rootDir: .
+    buildCommand: pip install -r api/requirements.txt
+    startCommand: uvicorn api.app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fraudmesh-db
+          property: connectionString
+      - key: DEMO_READ_ONLY
+        value: "false"
+      - key: EVALUATOR_SECRET
+        value: "dev-evaluator-key"
+      - key: LLM_PROVIDER
+        value: "template"
+      - key: CORS_ORIGINS
+        value: "https://fraudmesh-console.vercel.app,http://localhost:5173"
+
+databases:
+  - name: fraudmesh-db
+    plan: free

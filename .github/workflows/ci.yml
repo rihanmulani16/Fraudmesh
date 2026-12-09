@@ -1,0 +1,33 @@
+name: FraudMesh CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  ml-and-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python deps
+        run: pip install fastapi uvicorn pydantic pydantic-settings sqlalchemy sse-starlette pandas pyarrow pytest httpx jsonschema pyyaml torch torch-geometric flwr opacus shap faiss-cpu networkx python-louvain scikit-learn cryptography
+      - name: Validate contracts and run ML + API tests
+        run: |
+          python -m pytest ml/tests api/tests
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm ci || npm install
+      - run: npm run generate:types && npm run typecheck && npm run test && npm run build

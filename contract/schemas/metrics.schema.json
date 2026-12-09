@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/metrics.schema.json",
+  "title": "TrustMetrics",
+  "description": "Evaluation evidence payload powering the FraudMesh Trust screen (/trust) and reproducing 3-arm experimental benchmarks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "generated_at",
+    "dataset_provenance",
+    "three_arm_ring_recall",
+    "per_bank_account_metrics",
+    "poisoning_robustness",
+    "privacy_tradeoff",
+    "ring_discovery_quality",
+    "chart_conclusions",
+    "computational_cost"
+  ],
+  "properties": {
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "dataset_provenance": {
+      "$ref": "#/$defs/DatasetProvenance"
+    },
+    "three_arm_ring_recall": {
+      "type": "array",
+      "minItems": 3,
+      "items": { "$ref": "#/$defs/ThreeArmRingRecall" }
+    },
+    "per_bank_account_metrics": {
+      "type": "array",
+      "minItems": 4,
+      "items": { "$ref": "#/$defs/PerBankAccountMetrics" }
+    },
+    "poisoning_robustness": {
+      "type": "array",
+      "minItems": 3,
+      "items": { "$ref": "#/$defs/PoisoningPoint" }
+    },
+    "privacy_tradeoff": {
+      "type": "array",
+      "minItems": 3,
+      "items": { "$ref": "#/$defs/PrivacyPoint" }
+    },
+    "ring_discovery_quality": {
+      "$ref": "#/$defs/RingDiscoveryQuality"
+    },
+    "chart_conclusions": {
+      "$ref": "#/$defs/ChartConclusions"
+    },
+    "computational_cost": {
+      "$ref": "#/$defs/ComputationalCost"
+    }
+  },
+  "$defs": {
+    "DatasetProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "primary_dataset",
+        "secondary_datasets",
+        "total_accounts",
+        "total_transactions",
+        "num_banks",
+        "dirichlet_alpha",
+        "bank_mapping",
+        "bank_fraud_rates"
+      ],
+      "properties": {
+        "primary_dataset": { "type": "string" },
+        "secondary_datasets": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "total_accounts": { "type": "integer", "minimum": 1 },
+        "total_transactions": { "type": "integer", "minimum": 1 },
+        "num_banks": { "type": "integer", "minimum": 4, "maximum": 6 },
+        "dirichlet_alpha": { "type": "number", "exclusiveMinimum": 0 },
+        "bank_mapping": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "bank_fraud_rates": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "ThreeArmRingRecall": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "arm",
+        "label",
+        "banks_spanned_1",
+        "banks_spanned_2",
+        "banks_spanned_3plus",
+        "overall_ring_recall",
+        "std_dev"
+      ],
+      "properties": {
+        "arm": {
+          "type": "string",
+          "enum": ["A_isolated", "B_fedavg", "C_fraudmesh_robust_dp"]
+        },
+        "label": { "type": "string" },
+        "banks_spanned_1": { "type": "number", "minimum": 0, "maximum": 1 },
+        "banks_spanned_2": { "type": "number", "minimum": 0, "maximum": 1 },
+        "banks_spanned_3plus": { "type": "number", "minimum": 0, "maximum": 1 },
+        "overall_ring_recall": { "type": "number", "minimum": 0, "maximum": 1 },
+        "std_dev": { "type": "number", "minimum": 0 }
+      }
+    },
+    "PerBankAccountMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bank",
+        "bank_name",
+        "fraud_rate",
+        "isolated_recall",
+        "isolated_f1",
+        "fedavg_recall",
+        "fedavg_f1",
+        "fraudmesh_recall",
+        "fraudmesh_f1",
+        "fraudmesh_pr_auc",
+        "fraudmesh_roc_auc"
+      ],
+      "properties": {
+        "bank": { "$ref": "./ring.schema.json#/$defs/BankId" },
+        "bank_name": { "type": "string" },
+        "fraud_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "isolated_recall": { "type": "number", "minimum": 0, "maximum": 1 },
+        "isolated_f1": { "type": "number", "minimum": 0, "maximum": 1 },
+        "fedavg_recall": { "type": "number", "minimum": 0, "maximum": 1 },
+        "fedavg_f1": { "type": "number", "minimum": 0, "maximum": 1 },
+        "fraudmesh_recall": { "type": "number", "minimum": 0, "maximum": 1 },
+        "fraudmesh_f1": { "type": "number", "minimum": 0, "maximum": 1 },
+        "fraudmesh_pr_auc": { "type": "number", "minimum": 0, "maximum": 1 },
+        "fraudmesh_roc_auc": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "PoisoningPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "poisoned_fraction",
+        "attack_mode",
+        "fedavg_pr_auc",
+        "fedavg_ring_recall",
+        "krum_pr_auc",
+        "krum_ring_recall",
+        "trimmed_mean_pr_auc",
+        "trimmed_mean_ring_recall"
+      ],
+      "properties": {
+        "poisoned_fraction": { "type": "number", "minimum": 0, "maximum": 0.5 },
+        "attack_mode": {
+          "type": "string",
+          "enum": ["signflip", "label_flip", "scaled_replacement"]
+        },
+        "fedavg_pr_auc": { "type": "number", "minimum": 0, "maximum": 1 },
+        "fedavg_ring_recall": { "type": "number", "minimum": 0, "maximum": 1 },
+        "krum_pr_auc": { "type": "number", "minimum": 0, "maximum": 1 },
+        "krum_ring_recall": { "type": "number", "minimum": 0, "maximum": 1 },
+        "trimmed_mean_pr_auc": { "type": "number", "minimum": 0, "maximum": 1 },
+        "trimmed_mean_ring_recall": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "PrivacyPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["epsilon", "label", "pr_auc", "ring_recall", "account_f1"],
+      "properties": {
+        "epsilon": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "label": { "type": "string" },
+        "pr_auc": { "type": "number", "minimum": 0, "maximum": 1 },
+        "ring_recall": { "type": "number", "minimum": 0, "maximum": 1 },
+        "account_f1": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "RingDiscoveryQuality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "precision",
+        "recall",
+        "f1",
+        "member_purity",
+        "median_time_to_detect_sec",
+        "louvain_ablation_f1"
+      ],
+      "properties": {
+        "precision": { "type": "number", "minimum": 0, "maximum": 1 },
+        "recall": { "type": "number", "minimum": 0, "maximum": 1 },
+        "f1": { "type": "number", "minimum": 0, "maximum": 1 },
+        "member_purity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "median_time_to_detect_sec": { "type": "number", "minimum": 0 },
+        "louvain_ablation_f1": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "ChartConclusions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ring_recall", "poisoning", "privacy", "discovery_quality"],
+      "properties": {
+        "ring_recall": { "type": "string" },
+        "poisoning": { "type": "string" },
+        "privacy": { "type": "string" },
+        "discovery_quality": { "type": "string" }
+      }
+    },
+    "ComputationalCost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rounds_to_converge", "avg_round_sec", "peak_memory_mb"],
+      "properties": {
+        "rounds_to_converge": { "type": "integer", "minimum": 1 },
+        "avg_round_sec": { "type": "number", "minimum": 0 },
+        "peak_memory_mb": { "type": "number", "minimum": 0 }
+      }
+    }
+  }
+}

@@ -1,0 +1,454 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fraudmesh.local/schemas/ring.schema.json",
+  "title": "Ring",
+  "description": "Canonical FraudMesh cross-bank candidate mule ring payload served by the API and emitted by the ML ring-discovery pipeline.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ring_id",
+    "status",
+    "window",
+    "ring_risk",
+    "risk_components",
+    "summary",
+    "narrative",
+    "banks",
+    "is_cross_bank",
+    "members",
+    "edges",
+    "transactions",
+    "reasons",
+    "model_recommendation",
+    "similar_cases",
+    "ground_truth"
+  ],
+  "properties": {
+    "ring_id": {
+      "type": "string",
+      "pattern": "^R-[0-9]{4,}$",
+      "description": "Deterministic ring identifier (e.g., R-0412)."
+    },
+    "status": {
+      "$ref": "#/$defs/RingStatus"
+    },
+    "window": {
+      "$ref": "#/$defs/TimeWindow"
+    },
+    "ring_risk": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Composite 0-100 ring risk score derived from calibrated logistic weights."
+    },
+    "risk_components": {
+      "$ref": "#/$defs/RiskComponents"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 300,
+      "description": "Single-sentence analyst summary describing member count, banks, value moved, and time span."
+    },
+    "narrative": {
+      "$ref": "#/$defs/RingNarrative"
+    },
+    "banks": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/BankId"
+      }
+    },
+    "is_cross_bank": {
+      "type": "boolean",
+      "description": "True when banks_spanned >= 2."
+    },
+    "members": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "$ref": "#/$defs/RingMember"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "$ref": "#/$defs/RingEdge"
+      }
+    },
+    "transactions": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "$ref": "#/$defs/RingTransaction"
+      }
+    },
+    "reasons": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/RingReason"
+      }
+    },
+    "model_recommendation": {
+      "$ref": "#/$defs/ModelRecommendation"
+    },
+    "similar_cases": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SimilarCaseRef"
+      }
+    },
+    "latest_decision": {
+      "oneOf": [
+        {
+          "$ref": "./decision.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "ground_truth": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/GroundTruth"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "BankId": {
+      "type": "string",
+      "enum": ["A", "B", "C", "D", "E", "F"],
+      "description": "Simulated bank code (A=SBI, B=HDFC, C=ICICI, D=PNB, E=Axis, F=Kotak)."
+    },
+    "RingStatus": {
+      "type": "string",
+      "enum": ["new", "in_review", "decided"]
+    },
+    "MemberRole": {
+      "type": "string",
+      "enum": ["entry", "relay", "branch", "cash_out"]
+    },
+    "AnalystAction": {
+      "type": "string",
+      "enum": ["freeze", "escalate", "dismiss"]
+    },
+    "TransactionType": {
+      "type": "string",
+      "enum": ["P2P", "P2M", "TRANSFER", "CASH_OUT", "UPI_COLLECT"]
+    },
+    "ReasonType": {
+      "type": "string",
+      "enum": [
+        "RAPID_PASS_THROUGH",
+        "AMOUNT_SPLITTING",
+        "NEW_PAYEE_BURST",
+        "FAN_IN_FAN_OUT",
+        "ROUND_AMOUNT",
+        "SHARED_DEVICE_CROSS_BANK",
+        "DORMANT_REACTIVATION",
+        "CASH_OUT_TERMINAL",
+        "RING_TOPOLOGY_MATCH"
+      ]
+    },
+    "TimeWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {
+        "start": { "type": "string", "format": "date-time" },
+        "end": { "type": "string", "format": "date-time" }
+      }
+    },
+    "RiskComponents": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "top3_account_risk",
+        "pass_through_ratio",
+        "total_value_paise",
+        "banks_spanned",
+        "structural_score",
+        "federation_signals"
+      ],
+      "properties": {
+        "top3_account_risk": { "type": "number", "minimum": 0, "maximum": 1 },
+        "pass_through_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "total_value_paise": { "type": "integer", "minimum": 0 },
+        "banks_spanned": { "type": "integer", "minimum": 1 },
+        "structural_score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "federation_signals": { "type": "integer", "minimum": 0 },
+        "weights_version": { "type": "string", "default": "v1-handset" }
+      }
+    },
+    "NarrativeSentence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sentence", "cites"],
+      "properties": {
+        "sentence": { "type": "string", "minLength": 5 },
+        "cites": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "RingNarrative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "sentences", "source"],
+      "properties": {
+        "text": { "type": "string", "minLength": 10 },
+        "sentences": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/NarrativeSentence" }
+        },
+        "source": {
+          "type": "string",
+          "enum": ["llm", "template"]
+        },
+        "model_id": {
+          "type": ["string", "null"],
+          "default": null
+        },
+        "validated_at": {
+          "type": ["string", "null"],
+          "format": "date-time",
+          "default": null
+        }
+      }
+    },
+    "RingMember": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "account_token",
+        "bank",
+        "role",
+        "risk",
+        "local_risk",
+        "in_paise",
+        "out_paise",
+        "median_dwell_sec",
+        "first_seen",
+        "federation_flags"
+      ],
+      "properties": {
+        "account_token": { "type": "string", "pattern": "^acc_[a-zA-Z0-9_]+$" },
+        "bank": { "$ref": "#/$defs/BankId" },
+        "role": { "$ref": "#/$defs/MemberRole" },
+        "risk": { "type": "number", "minimum": 0, "maximum": 1 },
+        "local_risk": { "type": "number", "minimum": 0, "maximum": 1 },
+        "in_paise": { "type": "integer", "minimum": 0 },
+        "out_paise": { "type": "integer", "minimum": 0 },
+        "median_dwell_sec": { "type": "integer", "minimum": 0 },
+        "first_seen": { "type": "string", "format": "date-time" },
+        "federation_flags": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "RingEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "edge_id",
+        "from",
+        "to",
+        "total_paise",
+        "txn_count",
+        "suspicious",
+        "reason_ids"
+      ],
+      "properties": {
+        "edge_id": { "type": "string", "pattern": "^e_[a-zA-Z0-9_]+$" },
+        "from": { "type": "string", "pattern": "^acc_[a-zA-Z0-9_]+$" },
+        "to": { "type": "string", "pattern": "^acc_[a-zA-Z0-9_]+$" },
+        "total_paise": { "type": "integer", "minimum": 0 },
+        "txn_count": { "type": "integer", "minimum": 1 },
+        "suspicious": { "type": "boolean" },
+        "is_cross_bank": { "type": "boolean" },
+        "reason_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "RingTransaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "txn_id",
+        "edge_id",
+        "ts",
+        "from",
+        "to",
+        "amount_paise",
+        "type",
+        "flagged",
+        "flag_reasons"
+      ],
+      "properties": {
+        "txn_id": { "type": "string", "pattern": "^t_[a-zA-Z0-9_]+$" },
+        "edge_id": { "type": "string", "pattern": "^e_[a-zA-Z0-9_]+$" },
+        "ts": { "type": "string", "format": "date-time" },
+        "from": { "type": "string", "pattern": "^acc_[a-zA-Z0-9_]+$" },
+        "to": { "type": "string", "pattern": "^acc_[a-zA-Z0-9_]+$" },
+        "amount_paise": { "type": "integer", "minimum": 0 },
+        "type": { "$ref": "#/$defs/TransactionType" },
+        "flagged": { "type": "boolean" },
+        "flag_reasons": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ReasonType" }
+        }
+      }
+    },
+    "RingReason": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason_id",
+        "type",
+        "weight",
+        "text",
+        "evidence",
+        "node_ids",
+        "edge_ids",
+        "txn_ids"
+      ],
+      "properties": {
+        "reason_id": { "type": "string", "pattern": "^rs_[a-zA-Z0-9_]+$" },
+        "type": { "$ref": "#/$defs/ReasonType" },
+        "weight": { "type": "number", "minimum": 0, "maximum": 1 },
+        "text": { "type": "string", "minLength": 5 },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": {
+            "type": ["number", "string", "boolean"]
+          }
+        },
+        "node_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "edge_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "txn_ids": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "attribution_source": {
+          "type": "string",
+          "enum": ["gnn_explainer", "shap", "rule_engine", "hybrid"],
+          "default": "hybrid"
+        }
+      }
+    },
+    "ModelRecommendation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "confidence"],
+      "properties": {
+        "action": { "$ref": "#/$defs/AnalystAction" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "SimilarCaseRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["case_id", "similarity", "outcome", "matched", "analyst_note"],
+      "properties": {
+        "case_id": { "type": "string", "pattern": "^C-[0-9]{4,}$" },
+        "similarity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "outcome": {
+          "type": "string",
+          "enum": ["confirmed_mule", "false_positive", "escalated_pending"]
+        },
+        "matched": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "analyst_note": { "type": "string" }
+      }
+    },
+    "GroundTruth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["is_ring", "true_members"],
+      "properties": {
+        "is_ring": { "type": "boolean" },
+        "true_members": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "topology_type": { "type": "string" },
+        "dataset_source": {
+          "type": "string",
+          "enum": ["ibm_aml", "paysim", "synthetic_upi"]
+        }
+      }
+    },
+    "RingSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ring_id",
+        "status",
+        "window",
+        "ring_risk",
+        "member_count",
+        "banks",
+        "is_cross_bank",
+        "total_value_paise",
+        "duration_sec",
+        "summary",
+        "model_recommendation"
+      ],
+      "properties": {
+        "ring_id": { "type": "string", "pattern": "^R-[0-9]{4,}$" },
+        "status": { "$ref": "#/$defs/RingStatus" },
+        "window": { "$ref": "#/$defs/TimeWindow" },
+        "ring_risk": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "member_count": { "type": "integer", "minimum": 3 },
+        "banks": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/BankId" }
+        },
+        "is_cross_bank": { "type": "boolean" },
+        "total_value_paise": { "type": "integer", "minimum": 0 },
+        "duration_sec": { "type": "integer", "minimum": 0 },
+        "summary": { "type": "string" },
+        "model_recommendation": { "$ref": "#/$defs/ModelRecommendation" }
+      }
+    },
+    "RingListResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["items", "total", "new_count"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/RingSummary" }
+        },
+        "total": { "type": "integer", "minimum": 0 },
+        "new_count": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

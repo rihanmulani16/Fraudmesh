@@ -1,0 +1,11 @@
+{
+  "decision_id": "d_0055",
+  "ring_id": "R-0412",
+  "analyst_id": "u_asha",
+  "action": "escalate",
+  "reason": "Cross-bank rapid split across Bank A, Bank C, and Bank D with matched device token.",
+  "ts": "2026-03-02T10:48:00Z",
+  "model_recommendation": "escalate",
+  "agreed_with_model": true,
+  "supersedes_decision_id": null
+}

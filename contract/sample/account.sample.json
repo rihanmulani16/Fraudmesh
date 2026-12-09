@@ -1,0 +1,71 @@
+{
+  "account_token": "acc_8f2c1101",
+  "bank": "A",
+  "role": "entry",
+  "risk": 0.93,
+  "local_risk": 0.41,
+  "in_paise": 42000000,
+  "out_paise": 41200000,
+  "median_dwell_sec": 210,
+  "first_seen": "2026-03-02T10:02:00Z",
+  "federation_flags": ["SHARED_DEVICE_CROSS_BANK:Bank C"],
+  "privacy_redacted": false,
+  "ring_ids": ["R-0412"],
+  "reasons": [
+    {
+      "reason_id": "rs_1",
+      "type": "RAPID_PASS_THROUGH",
+      "weight": 0.42,
+      "text": "94% of inflow left within 6 minutes.",
+      "evidence": {
+        "ratio": 0.94,
+        "median_dwell_sec": 210
+      },
+      "node_ids": ["acc_8f2c1101"],
+      "edge_ids": ["e_17", "e_18"],
+      "txn_ids": ["t_901", "t_903"],
+      "attribution_source": "shap"
+    }
+  ],
+  "feature_attributions": [
+    {
+      "feature_name": "flow_through_ratio",
+      "value": 0.981,
+      "shap_value": 0.34
+    },
+    {
+      "feature_name": "median_dwell_sec",
+      "value": 210,
+      "shap_value": 0.28
+    },
+    {
+      "feature_name": "cross_bank_out_ratio",
+      "value": 1.0,
+      "shap_value": 0.19
+    }
+  ],
+  "transactions": [
+    {
+      "txn_id": "t_901",
+      "edge_id": "e_17",
+      "ts": "2026-03-02T10:08:00Z",
+      "from": "acc_8f2c1101",
+      "to": "acc_41aa2202",
+      "amount_paise": 11200000,
+      "type": "P2P",
+      "flagged": true,
+      "flag_reasons": ["RAPID_PASS_THROUGH"]
+    }
+  ],
+  "neighbors": [
+    {
+      "account_token": "acc_41aa2202",
+      "bank": "C",
+      "risk": 0.89,
+      "direction": "outbound",
+      "total_paise": 21200000,
+      "txn_count": 2,
+      "is_cross_bank": true
+    }
+  ]
+}

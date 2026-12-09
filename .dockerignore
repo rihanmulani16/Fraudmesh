@@ -1,0 +1,13 @@
+.git
+.gitignore
+.env
+web/node_modules
+web/dist
+web/tsconfig.tsbuildinfo
+web/playwright-report
+web/test-results
+data/raw
+data/*.db*
+**/__pycache__
+.pytest_cache
+*.pyc
